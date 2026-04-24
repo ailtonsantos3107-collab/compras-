@@ -1,0 +1,29 @@
+SUBSTITUIR NO SERVIDOR
+- index.php
+- search_fornecedores_mv.php
+- buscar_ordem_mv.php (pode manter o atual se já estiver funcionando)
+
+ESTRUTURA
+Nao precisa criar novas pastas.
+A estrutura atual está boa.
+
+MANTER ASSIM:
+- /session
+- /uploads
+- /db.sqlite3
+- /hospital_logo.png
+- /web.config
+
+IMPORTANTE
+1) A pasta /session precisa ter permissão de escrita para o usuário do IIS.
+2) A pasta /uploads precisa ter permissão de escrita para o usuário do IIS.
+3) O novo index.php e o novo search_fornecedores_mv.php já estão configurados para usar a pasta local /session, evitando o erro do C:\Windows\TEMP.
+4) Se o arquivo antigo estiver em cache no IIS, reciclar o App Pool ou reiniciar o site.
+
+O QUE FOI CORRIGIDO
+- Compras agora também pode abrir solicitação.
+- Compras agora também pode ver Minhas solicitações.
+- Compras continua vendo Fila de Compras.
+- Compras agora também vê Acompanhamento geral.
+- Texto sensível da home foi neutralizado.
+- Sessão foi ajustada para usar a pasta /session local.

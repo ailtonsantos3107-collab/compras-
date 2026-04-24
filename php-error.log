@@ -1,0 +1,18 @@
+[22-Apr-2026 14:00:19 UTC] [APP_FATAL] session_start(): open(C:\Windows\TEMP\sess_a42bl8k7j0j9k2hkguc899iktm, O_RDWR) failed: Permission denied (13) in index.php:43
+[22-Apr-2026 14:01:43 UTC] [APP_FATAL] session_start(): open(C:\Windows\TEMP\sess_a42bl8k7j0j9k2hkguc899iktm, O_RDWR) failed: Permission denied (13) in index.php:43
+[22-Apr-2026 14:02:02 UTC] [APP_FATAL] session_start(): open(C:\Windows\TEMP\sess_a42bl8k7j0j9k2hkguc899iktm, O_RDWR) failed: Permission denied (13) in index.php:43
+[22-Apr-2026 14:03:45 UTC] [APP_FATAL] session_start(): open(C:\Windows\TEMP\sess_a42bl8k7j0j9k2hkguc899iktm, O_RDWR) failed: Permission denied (13) in index.php:43
+[22-Apr-2026 23:09:40 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[22-Apr-2026 23:09:41 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[22-Apr-2026 23:09:46 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[22-Apr-2026 23:20:16 UTC] [APP_FATAL] Call to undefined function mb_strtolower() in index.php:181
+[22-Apr-2026 23:20:42 UTC] [APP_FATAL] Call to undefined function mb_strtolower() in index.php:181
+[22-Apr-2026 23:21:30 UTC] [APP_FATAL] Call to undefined function mb_strtolower() in index.php:181
+[23-Apr-2026 11:26:47 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:26:49 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:26:50 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:27:09 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:27:10 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:27:13 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 11:27:18 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
+[23-Apr-2026 14:51:32 UTC] [FORNECEDOR_MV] Extensão OCI8 não habilitada no PHP.
