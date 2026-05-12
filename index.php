@@ -47,7 +47,7 @@ if (!is_dir($sessionDir) && !@mkdir($sessionDir, 0777, true)) {
 if (!is_writable($sessionDir)) {
     throw new RuntimeException('A pasta de sessão do sistema não tem permissão de escrita: ' . $sessionDir);
 }
-if (!session_save_path($sessionDir)) {
+if (session_save_path($sessionDir) === false) {
     throw new RuntimeException('Não foi possível configurar a pasta de sessão do sistema.');
 }
 session_start();
@@ -772,7 +772,7 @@ function renderHeader(string $title, ?array $user = null): void {
     if ($user) {
         echo "<div class='shell'><aside class='sidebar'><h3>Navegação</h3>";
         if ($user['role'] === 'solicitante') {
-            echo "<a href='?action=submit'>Nova solicitação</a><a href='?action=my_requests'>Minhas solicitações</a><a href='?action=change_password'>Trocar senha</a><a href='?action=logout'>Sair</a></aside><main class='content'>";
+            echo "<a href='?action=submit'>Nova solicitação</a><a href='?action=my_requests'>Minhas solicitações</a><a href='?action=jogo_top'>Jogo top 🎮</a><a href='?action=change_password'>Trocar senha</a><a href='?action=logout'>Sair</a></aside><main class='content'>";
         } else {
             echo "<a href='?'>Painel</a>";
             if (in_array($user['role'], ['compras','admin'], true)) echo "<a href='?action=submit'>Nova solicitação</a><a href='?action=my_requests'>Minhas solicitações</a>";
@@ -782,7 +782,7 @@ function renderHeader(string $title, ?array $user = null): void {
             if (in_array($user['role'], ['diretoria','admin'], true)) echo "<a href='?action=queue_diretoria_v4'>Fila Diretoria</a>";
             if (in_array($user['role'], ['patrimonio','admin'], true)) echo "<a href='?action=queue_patrimonio'>Fila Patrimônio</a>";
             if (in_array($user['role'], ['gerente_suprimentos','diretoria','superintendente','admin'], true)) echo "<a href='?action=queue_aprovacoes'>Aprovação de Cotações</a>";
-            echo "<a href='?action=all_requests'>Acompanhamento geral</a><a href='?action=change_password'>Trocar senha</a><a href='?action=logout'>Sair</a></aside><main class='content'>";
+            echo "<a href='?action=all_requests'>Acompanhamento geral</a><a href='?action=jogo_top'>Jogo top 🎮</a><a href='?action=change_password'>Trocar senha</a><a href='?action=logout'>Sair</a></aside><main class='content'>";
         }
     } else {
         echo "<main class='content'>";
@@ -1469,6 +1469,101 @@ if (isset($_GET['action']) && $_GET['action'] === 'budget_targets') {
         }
         echo "</table>";
     }
+    renderFooter($current);
+    exit;
+}
+
+
+if (isset($_GET['action']) && $_GET['action'] === 'jogo_top') {
+    $current = requireLogin($pdo);
+    renderHeader('Jogo Top • Compras Run', $current);
+    echo <<<HTML
+<style>
+.game-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#061529,#0b4d7a 52%,#16a7c8);color:#fff;border-radius:28px;padding:28px;box-shadow:0 24px 50px rgba(4,29,55,.22)}
+.game-hero:before,.game-hero:after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.35}.game-hero:before{width:260px;height:260px;background:#8ef3ff;right:-80px;top:-70px}.game-hero:after{width:210px;height:210px;background:#7c3aed;left:-80px;bottom:-90px}
+.game-hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:center}.game-hero h1{font-size:44px;line-height:1;margin:8px 0 12px}.game-hero p{font-size:17px;line-height:1.55;color:#e7f8ff;margin:0}.game-chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:8px 14px;font-weight:900}.game-rules{display:grid;gap:10px}.game-rule{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:12px 14px;font-weight:800}
+.game-shell{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:18px}.game-board-card{background:#071426;border-radius:26px;padding:16px;box-shadow:0 18px 45px rgba(7,20,38,.22)}#comprasGame{width:100%;height:520px;display:block;border-radius:20px;background:#09111f;touch-action:none}.game-panel{display:grid;gap:14px}.game-score{background:#fff;border-radius:22px;padding:18px;box-shadow:0 12px 30px rgba(16,33,51,.08)}.game-score strong{display:block;color:#5d6e81;text-transform:uppercase;letter-spacing:.06em;font-size:12px}.game-score span{display:block;font-size:34px;font-weight:1000;color:#0f2b46;margin-top:4px}.game-btn{width:100%;font-size:16px}.game-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.game-key{border:none;border-radius:16px;padding:15px 0;background:#edf5fb;color:#143a5b;font-weight:1000;font-size:20px;box-shadow:inset 0 -2px 0 rgba(20,58,91,.12)}.game-key:active{transform:translateY(1px)}.game-note{font-size:13px;line-height:1.55;color:#63758a}.game-status{font-weight:900;color:#0f2b46;line-height:1.45}
+@media (max-width:1100px){.game-hero-inner,.game-shell{grid-template-columns:1fr}.game-hero h1{font-size:34px}#comprasGame{height:420px}}
+</style>
+<div class="game-hero">
+  <div class="game-hero-inner">
+    <div>
+      <span class="game-chip">🎮 Modo descanso rápido</span>
+      <h1>Compras Run</h1>
+      <p>Desvie dos atrasos, colete pedidos aprovados e faça a pontuação subir antes que o tempo acabe. Funciona no teclado e no celular.</p>
+      <div class="cta-row"><button class="btn btn-success" id="startGame" type="button">Iniciar partida</button><button class="btn btn-secondary" id="pauseGame" type="button">Pausar</button></div>
+    </div>
+    <div class="game-rules">
+      <div class="game-rule">📦 Pedido aprovado vale +10 pontos</div>
+      <div class="game-rule">⏱️ Relógio dá +5 segundos</div>
+      <div class="game-rule">🔥 Atraso tira 1 vida</div>
+    </div>
+  </div>
+</div>
+<div class="game-shell">
+  <div class="game-board-card"><canvas id="comprasGame" width="920" height="520" aria-label="Jogo Compras Run"></canvas></div>
+  <aside class="game-panel">
+    <div class="game-score"><strong>Pontos</strong><span id="gameScore">0</span></div>
+    <div class="game-score"><strong>Vidas</strong><span id="gameLives">3</span></div>
+    <div class="game-score"><strong>Tempo</strong><span id="gameTime">60</span></div>
+    <div class="card"><div class="game-status" id="gameStatus">Clique em iniciar para jogar.</div><p class="game-note">Use ← →, A/D ou os botões abaixo. A dificuldade aumenta conforme a pontuação.</p><div class="game-keys"><button class="game-key" data-move="left" type="button">←</button><button class="game-key" data-move="stop" type="button">•</button><button class="game-key" data-move="right" type="button">→</button></div></div>
+  </aside>
+</div>
+<script>
+(function(){
+  const canvas=document.getElementById('comprasGame');
+  const ctx=canvas.getContext('2d');
+  const scoreEl=document.getElementById('gameScore');
+  const livesEl=document.getElementById('gameLives');
+  const timeEl=document.getElementById('gameTime');
+  const statusEl=document.getElementById('gameStatus');
+  const startBtn=document.getElementById('startGame');
+  const pauseBtn=document.getElementById('pauseGame');
+  const keys=document.querySelectorAll('.game-key');
+  const W=canvas.width,H=canvas.height;
+  let running=false,paused=false,last=0,spawn=0,score=0,lives=3,time=60,items=[],speed=280,move=0,player={x:W/2-42,y:H-78,w:84,h:46};
+  function reset(){running=true;paused=false;last=0;spawn=0;score=0;lives=3;time=60;items=[];speed=280;move=0;player.x=W/2-player.w/2;statusEl.textContent='Colete pedidos e fuja dos atrasos!';sync();requestAnimationFrame(loop)}
+  function sync(){scoreEl.textContent=score;livesEl.textContent=lives;timeEl.textContent=Math.max(0,Math.ceil(time))}
+  function drawBackground(){
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1730');g.addColorStop(1,'#0d3152');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='rgba(91,216,255,.16)';ctx.lineWidth=2;for(let x=40;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x-150,H);ctx.stroke()}for(let y=40;y<H;y+=72){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  }
+  function drawPlayer(){
+    ctx.fillStyle='#21c786';ctx.beginPath();ctx.roundRect(player.x,player.y,player.w,player.h,14);ctx.fill();ctx.fillStyle='#07311f';ctx.font='900 25px Segoe UI, Arial';ctx.textAlign='center';ctx.fillText('🛒',player.x+player.w/2,player.y+32)
+  }
+  function spawnItem(){
+    const roll=Math.random();
+    const type=roll>.82?'clock':(roll>.58?'danger':'order');
+    items.push({type:type,x:24+Math.random()*(W-72),y:-52,r:type==='danger'?25:23,vy:speed+Math.random()*120});
+  }
+  function drawItem(it){
+    ctx.save();ctx.translate(it.x,it.y);ctx.fillStyle=it.type==='danger'?'#ef4444':(it.type==='clock'?'#fbbf24':'#38bdf8');ctx.beginPath();ctx.arc(0,0,it.r,0,Math.PI*2);ctx.fill();ctx.font='900 24px Segoe UI Emoji, Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#071426';ctx.fillText(it.type==='danger'?'🔥':(it.type==='clock'?'⏱️':'📦'),0,1);ctx.restore();
+  }
+  function hit(it){return it.x+it.r>player.x&&it.x-it.r<player.x+player.w&&it.y+it.r>player.y&&it.y-it.r<player.y+player.h}
+  function finish(text){running=false;paused=false;statusEl.textContent=text+' Pontuação final: '+score+'.';draw();}
+  function loop(ts){
+    if(!running)return;if(paused){last=ts;requestAnimationFrame(loop);return}if(!last)last=ts;const dt=Math.min(.035,(ts-last)/1000);last=ts;time-=dt;spawn-=dt;speed=280+score*2.2;
+    player.x=Math.max(0,Math.min(W-player.w,player.x+move*430*dt));
+    if(spawn<=0){spawnItem();spawn=Math.max(.28,.78-score/450)}
+    items.forEach(function(it){it.y+=it.vy*dt});
+    items=items.filter(function(it){
+      if(hit(it)){if(it.type==='danger'){lives--;statusEl.textContent='Atraso no caminho! Vida perdida.'}else if(it.type==='clock'){time+=5;score+=3;statusEl.textContent='Tempo extra liberado!'}else{score+=10;statusEl.textContent='Pedido aprovado coletado!'}return false}
+      return it.y-it.r<H+20;
+    });
+    if(lives<=0){sync();finish('Fim de jogo: os atrasos dominaram.');return}if(time<=0){time=0;sync();finish('Tempo encerrado!');return}
+    sync();draw();requestAnimationFrame(loop);
+  }
+  function draw(){drawBackground();items.forEach(drawItem);drawPlayer();ctx.fillStyle='rgba(255,255,255,.88)';ctx.font='800 16px Segoe UI, Arial';ctx.textAlign='left';ctx.fillText('Compras Run • colete 📦 e ⏱️',20,30)}
+  startBtn.addEventListener('click',reset);
+  pauseBtn.addEventListener('click',function(){if(!running)return;paused=!paused;statusEl.textContent=paused?'Partida pausada.':'Partida retomada!';});
+  document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')move=-1;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')move=1;if(e.key===' '){e.preventDefault();pauseBtn.click()}});
+  document.addEventListener('keyup',function(e){if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))move=0});
+  keys.forEach(function(btn){btn.addEventListener('pointerdown',function(){const m=btn.dataset.move;move=m==='left'?-1:(m==='right'?1:0)});btn.addEventListener('pointerup',function(){move=0});btn.addEventListener('pointerleave',function(){move=0})});
+  if(!ctx.roundRect){ctx.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);return this;};}
+  draw();
+})();
+</script>
+HTML;
     renderFooter($current);
     exit;
 }
