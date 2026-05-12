@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gema do Pai: Último Pulso</title>
+  <style>
+    :root {
+      --bg: #090d18;
+      --panel: rgba(8, 13, 26, 0.86);
+      --cyan: #5ee7ff;
+      --pink: #ff5ec4;
+      --gold: #ffd166;
+      --green: #7cff8a;
+      --red: #ff4d5d;
+      --white: #eaf6ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      color: var(--white);
+      background:
+        radial-gradient(circle at 20% 20%, rgba(94, 231, 255, 0.14), transparent 26rem),
+        radial-gradient(circle at 80% 10%, rgba(255, 94, 196, 0.14), transparent 26rem),
+        linear-gradient(135deg, #040712, #151d35 48%, #060915);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    .shell {
+      width: min(100vw, 1280px);
+      padding: 16px;
+    }
+
+    #gameWrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 32px);
+      margin: auto;
+      border: 3px solid rgba(94, 231, 255, 0.48);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #060915;
+      box-shadow: 0 24px 90px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(94, 231, 255, 0.08);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      background: #060915;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: clamp(20px, 4vw, 54px);
+      background: linear-gradient(180deg, rgba(5, 8, 18, 0.90), rgba(9, 13, 28, 0.82));
+      backdrop-filter: blur(5px);
+      z-index: 5;
+    }
+
+    .overlay.active { display: grid; place-items: center; }
+
+    .card {
+      width: min(880px, 100%);
+      padding: clamp(22px, 4vw, 42px);
+      border: 1px solid rgba(94, 231, 255, 0.35);
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: 0 18px 80px rgba(0, 0, 0, 0.5), inset 0 0 50px rgba(94, 231, 255, 0.05);
+    }
+
+    h1, h2, p { margin-top: 0; }
+    h1 { font-size: clamp(38px, 6vw, 80px); line-height: 0.9; letter-spacing: -3px; }
+    h2 { color: var(--cyan); font-size: clamp(24px, 3vw, 42px); }
+    p, li { color: #bfd0e8; font-size: clamp(14px, 1.55vw, 18px); line-height: 1.55; }
+    strong { color: var(--gold); }
+
+    .subtitle {
+      color: var(--pink);
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 20px;
+      color: #06101d;
+      background: linear-gradient(135deg, var(--cyan), #7cffdf);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(94, 231, 255, 0.2);
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+    button:hover { transform: translateY(-1px) scale(1.02); filter: brightness(1.08); }
+    button.secondary { color: var(--white); background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: none; }
+
+    .kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 8px;
+      margin: 0 2px;
+      color: #06101d;
+      background: #eaf6ff;
+      border-radius: 7px;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      top: 14px;
+      transform: translateX(-50%);
+      z-index: 4;
+      padding: 10px 16px;
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      border-radius: 999px;
+      color: #fff6d6;
+      background: rgba(12, 12, 20, 0.78);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, top 180ms ease;
+      font-weight: 800;
+      text-align: center;
+    }
+    #toast.show { opacity: 1; top: 22px; }
+
+    .hudHint {
+      position: absolute;
+      right: 18px;
+      bottom: 14px;
+      color: rgba(234, 246, 255, 0.72);
+      font-size: 12px;
+      z-index: 3;
+      text-align: right;
+      text-shadow: 0 2px 0 #000;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section id="gameWrap" aria-label="Jogo Gema do Pai">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div id="toast"></div>
+      <div class="hudHint"><span class="kbd">A</span><span class="kbd">D</span> mover · <span class="kbd">W</span> pular · <span class="kbd">J</span> soco · <span class="kbd">K</span> chute · <span class="kbd">L</span> especial · <span class="kbd">P</span> pausar</div>
+
+      <div id="menu" class="overlay active">
+        <div class="card">
+          <div class="subtitle">Beat 'em up / ação-plataforma em Canvas</div>
+          <h1>Gema do Pai:<br>Último Pulso</h1>
+          <p>Uma filha com uma doença rara. Uma gema capaz de salvá-la. Um vilão com um exército. Um pai comum vestido por ciência, estratégia e amor.</p>
+          <ul>
+            <li>Traje tecnológico evolui com energia coletada e vitórias contra sub-chefes.</li>
+            <li>Inimigos variados, aliados temporários, checkpoints, cutscenes narradas e chefão em múltiplas fases.</li>
+            <li>Trilha sintética via <strong>Web Audio API</strong>. Clique em jogar para liberar áudio no navegador.</li>
+          </ul>
+          <div class="row">
+            <button id="startBtn">Jogar campanha</button>
+            <button id="howBtn" class="secondary">Controles</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="story" class="overlay">
+        <div class="card">
+          <div class="subtitle" id="storyLabel">Cutscene</div>
+          <h2 id="storyTitle"></h2>
+          <p id="storyText"></p>
+          <div class="row">
+            <button id="storyNext">Continuar</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gameOver" class="overlay">
+        <div class="card">
+          <div class="subtitle">Sistema de respawn</div>
+          <h2>O traje reiniciou no último checkpoint</h2>
+          <p>Você caiu, mas a cientista preservou a telemetria do traje. Volte com estratégia: use aliados, guarde energia para especiais e ataque pelas costas quando possível.</p>
+          <div class="row">
+            <button id="respawnBtn">Respawn</button>
+            <button id="menuBtn" class="secondary">Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="victory" class="overlay">
+        <div class="card">
+          <div class="subtitle">Vitória</div>
+          <h2>A gema pulsa novamente</h2>
+          <p>O amor transformou o impossível em poder. A filha é salva, a cientista estabiliza a cura, e o traje vira símbolo de esperança para todos que lutam sem poderes em um mundo de monstros.</p>
+          <div class="row">
+            <button id="restartBtn">Jogar de novo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const GROUND = 592;
+    const keys = new Set();
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+    const overlays = {
+      menu: document.getElementById("menu"),
+      story: document.getElementById("story"),
+      gameOver: document.getElementById("gameOver"),
+      victory: document.getElementById("victory")
+    };
+    const toastEl = document.getElementById("toast");
+    let toastTimer;
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function showOverlay(name) {
+      Object.values(overlays).forEach(o => o.classList.remove("active"));
+      if (name) overlays[name].classList.add("active");
+    }
+
+    const scenes = [
+      {
+        title: "A doença rara",
+        label: "Prólogo",
+        text: "Lia nasceu com uma luz no peito que, aos poucos, começou a se apagar. A única cura conhecida era a Esfera-Mãe, uma gema de poder descoberta nas ruínas orbitais. Antes que os médicos chegassem a ela, o tirano Kael Vorax tomou a gema para alimentar seu exército."
+      },
+      {
+        title: "O traje impossível",
+        label: "Capítulo 1",
+        text: "Sem poderes em um mundo onde quase todos têm algum dom, Davi aceita ajuda da Dra. Íris Vale. Juntos, constroem o traje AURORA: frágil no início, mas capaz de aprender com cada batalha e converter energia inimiga em upgrades."
+      },
+      {
+        title: "Aliados na cidade quebrada",
+        label: "Capítulo 2",
+        text: "Nas ruas dominadas por capangas de Vorax, Davi salva rebeldes e conquista aliados. Cada aliado aparece por pouco tempo, abrindo espaço para respirar quando a luta fica impossível."
+      },
+      {
+        title: "A morte diante da família",
+        label: "Clímax",
+        text: "No coração da fortaleza, Vorax revela seu exército, derrota Davi brutalmente, captura sua esposa e Lia, e atravessa o peito do herói. Quando o choro da filha ecoa, os últimos segundos de vida acendem algo que nenhum laboratório poderia prever."
+      },
+      {
+        title: "Último Pulso",
+        label: "Final",
+        text: "O amor de pai rompe o limite biológico e tecnológico. O traje não controla mais o poder: apenas tenta sobreviver a ele. O modo FÚRIA DO PAI foi desbloqueado. Acabe com Kael Vorax."
+      }
+    ];
+
+    const levels = [
+      { name: "Bairro Neon", bg: ["#102442", "#2b1745"], length: 2700, checkpoint: 120, waves: [[520, "thug", 3], [1050, "runner", 3], [1680, "brute", 2]], upgrade: "Punhos hidráulicos", allyAt: 1350 },
+      { name: "Laboratório saqueado", bg: ["#152b24", "#271d3a"], length: 3100, checkpoint: 900, waves: [[450, "runner", 4], [1150, "drone", 3], [1900, "mini", 1], [2280, "brute", 3]], upgrade: "Propulsor de impacto", allyAt: 950 },
+      { name: "Fortaleza de Vorax", bg: ["#2d1420", "#070914"], length: 3500, checkpoint: 1800, waves: [[430, "thug", 5], [900, "drone", 4], [1520, "brute", 4], [2150, "mini", 2], [2800, "boss", 1]], upgrade: "Núcleo Aurora", allyAt: 1600 }
+    ];
+
+    const enemyData = {
+      thug: { hp: 48, speed: 1.25, dmg: 9, color: "#ff7b72", score: 10, w: 38, h: 58, name: "Capanga" },
+      runner: { hp: 35, speed: 2.1, dmg: 7, color: "#f7b267", score: 12, w: 34, h: 50, name: "Velocista" },
+      brute: { hp: 90, speed: 0.85, dmg: 15, color: "#b86bff", score: 25, w: 50, h: 72, name: "Brutamontes" },
+      drone: { hp: 30, speed: 1.55, dmg: 10, color: "#7ce7ff", score: 18, w: 44, h: 32, fly: true, name: "Drone psiônico" },
+      mini: { hp: 180, speed: 1.15, dmg: 18, color: "#ff4d9d", score: 65, w: 60, h: 86, boss: true, name: "Sub-chefe" },
+      boss: { hp: 720, speed: 1.0, dmg: 24, color: "#ffd166", score: 500, w: 86, h: 118, boss: true, final: true, name: "Kael Vorax" }
+    };
+
+    const game = {
+      state: "menu",
+      paused: false,
+      level: 0,
+      camera: 0,
+      time: 0,
+      score: 0,
+      checkpoint: 0,
+      storyIndex: 0,
+      rageUnlocked: false,
+      finalTriggered: false,
+      particles: [],
+      enemies: [],
+      pickups: [],
+      allies: [],
+      floating: [],
+      audio: null
+    };
+
+    const player = {
+      x: 100, y: GROUND - 78, w: 42, h: 78, vx: 0, vy: 0, dir: 1,
+      hp: 120, maxHp: 120, energy: 35, maxEnergy: 100, lives: 3,
+      onGround: true, inv: 0, attack: 0, attackType: "", specialCd: 0, combo: 0,
+      suit: 1, upgrades: ["AURORA básico"], allyCharges: 0, rage: 0, rageTime: 0
+    };
+
+    class AudioEngine {
+      constructor() {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.045;
+        this.master.connect(this.ctx.destination);
+        this.step = 0;
+        this.timer = null;
+      }
+      resume() { if (this.ctx.state !== "running") this.ctx.resume(); }
+      beep(freq, dur = 0.08, type = "square", gain = 0.7) {
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(gain, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); g.connect(this.master);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      }
+      startMusic() {
+        if (this.timer) return;
+        const bass = [82, 82, 98, 110, 82, 147, 131, 110];
+        const lead = [330, 392, 440, 392, 494, 440, 392, 294];
+        this.timer = setInterval(() => {
+          const i = this.step++ % 16;
+          this.beep(bass[i % bass.length], 0.13, "sawtooth", i % 4 === 0 ? 0.9 : 0.45);
+          if (i % 2 === 0) this.beep(lead[(i / 2) % lead.length], 0.055, "triangle", 0.25);
+          if (i % 4 === 2) this.beep(55, 0.045, "square", 0.6);
+        }, 185);
+      }
+      stopMusic() { clearInterval(this.timer); this.timer = null; }
+    }
+
+    function initAudio() {
+      if (!game.audio) game.audio = new AudioEngine();
+      game.audio.resume();
+      game.audio.startMusic();
+    }
+
+    function resetCampaign() {
+      Object.assign(player, {
+        x: 100, y: GROUND - 78, w: 42, h: 78, vx: 0, vy: 0, dir: 1,
+        hp: 120, maxHp: 120, energy: 35, maxEnergy: 100, lives: 3,
+        onGround: true, inv: 0, attack: 0, attackType: "", specialCd: 0, combo: 0,
+        suit: 1, upgrades: ["AURORA básico"], allyCharges: 0, rage: 0, rageTime: 0
+      });
+      game.level = 0; game.camera = 0; game.time = 0; game.score = 0; game.checkpoint = 0;
+      game.enemies = []; game.pickups = []; game.allies = []; game.particles = []; game.floating = [];
+      game.rageUnlocked = false; game.finalTriggered = false;
+      loadLevel(0);
+    }
+
+    function loadLevel(i, fromCheckpoint = false) {
+      game.level = i;
+      game.camera = 0;
+      game.enemies = []; game.pickups = []; game.allies = []; game.particles = []; game.floating = [];
+      game.spawned = new Set();
+      const lvl = levels[i];
+      game.checkpoint = fromCheckpoint ? Math.max(game.checkpoint, lvl.checkpoint) : 0;
+      player.x = fromCheckpoint && game.checkpoint ? game.checkpoint : 100;
+      player.y = GROUND - player.h; player.vx = 0; player.vy = 0; player.hp = Math.ceil(player.maxHp * 0.78); player.energy = Math.max(player.energy, 40);
+      showToast(`Fase ${i + 1}: ${lvl.name}`);
+    }
+
+    function addEnemy(type, x) {
+      const d = enemyData[type];
+      game.enemies.push({ type, name: d.name, x, y: (d.fly ? GROUND - 150 : GROUND - d.h), w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp, maxHp: d.hp, cd: rand(0.2, 1.0), stun: 0, dead: false, phase: 1 });
+    }
+
+    function addParticle(x, y, color, n = 8, power = 4) {
+      for (let i = 0; i < n; i++) game.particles.push({ x, y, vx: rand(-power, power), vy: rand(-power, power), life: rand(0.25, 0.7), color, size: rand(2, 6) });
+    }
+
+    function floatText(text, x, y, color = "#fff") {
+      game.floating.push({ text, x, y, color, life: 1.1 });
+    }
+
+    function attack(kind) {
+      if (player.attack > 0 || game.state !== "play") return;
+      player.attackType = kind;
+      player.attack = kind === "punch" ? 0.18 : 0.26;
+      player.combo = Math.min(3, player.combo + 1);
+      if (game.audio) game.audio.beep(kind === "punch" ? 180 : 145, 0.05, "square", 0.75);
+    }
+
+    function special() {
+      if (game.state !== "play" || player.specialCd > 0) return;
+      if (game.rageUnlocked && player.rage >= 30) {
+        player.rageTime = 5.5;
+        player.rage = Math.max(0, player.rage - 30);
+        player.inv = 1.2;
+        addParticle(player.x + player.w / 2, player.y + 30, "#fff06a", 42, 10);
+        showToast("FÚRIA DO PAI: dano absurdo ativado!");
+        if (game.audio) game.audio.beep(660, 0.5, "sawtooth", 1.5);
+        return;
+      }
+      if (player.energy < 28) { showToast("Energia insuficiente para especial"); return; }
+      player.energy -= 28;
+      player.specialCd = 1.8 - player.suit * 0.12;
+      const box = { x: player.x + (player.dir > 0 ? -20 : -130), y: player.y - 20, w: 190, h: 120 };
+      addParticle(player.x + player.w / 2 + player.dir * 55, player.y + 40, "#5ee7ff", 34, 8);
+      game.enemies.forEach(e => { if (!e.dead && hit(box, e)) damageEnemy(e, 32 + player.suit * 8, player.dir, true); });
+      if (game.audio) game.audio.beep(440, 0.24, "triangle", 1.2);
+    }
+
+    function summonAlly() {
+      if (player.allyCharges <= 0 || game.state !== "play") return;
+      player.allyCharges--;
+      game.allies.push({ x: player.x - 80, y: GROUND - 68, w: 38, h: 68, hp: 90, cd: 0.2, life: 13, dir: 1, name: Math.random() > 0.5 ? "Nara" : "Téo" });
+      showToast("Aliado entrou na batalha!");
+    }
+
+    function damageEnemy(e, dmg, dir, specialHit = false) {
+      if (e.dead) return;
+      const rageBonus = player.rageTime > 0 ? 3.8 : 1;
+      dmg = Math.round(dmg * rageBonus);
+      e.hp -= dmg;
+      e.stun = specialHit ? 0.38 : 0.18;
+      e.x += dir * (specialHit ? 24 : 12);
+      player.energy = clamp(player.energy + (specialHit ? 2 : 5), 0, player.maxEnergy);
+      if (game.rageUnlocked) player.rage = clamp(player.rage + 4, 0, 100);
+      addParticle(e.x + e.w / 2, e.y + e.h / 2, specialHit ? "#5ee7ff" : "#ffd166", 10, 5);
+      floatText(`-${dmg}`, e.x, e.y - 12, specialHit ? "#5ee7ff" : "#ffd166");
+      if (e.hp <= 0) killEnemy(e);
+    }
+
+    function killEnemy(e) {
+      e.dead = true;
+      const d = enemyData[e.type];
+      game.score += d.score;
+      player.energy = clamp(player.energy + 14, 0, player.maxEnergy);
+      addParticle(e.x + e.w / 2, e.y + e.h / 2, d.color, 24, 8);
+      if (Math.random() < 0.65 || d.boss) game.pickups.push({ x: e.x + e.w / 2, y: e.y + 20, w: 18, h: 18, vy: -3, type: d.boss ? "core" : "energy" });
+      if (d.boss && !d.final) upgradeSuit();
+      if (d.final) endVictory();
+    }
+
+    function upgradeSuit() {
+      const lvl = levels[game.level];
+      if (!player.upgrades.includes(lvl.upgrade)) {
+        player.suit++;
+        player.maxHp += 18;
+        player.hp = player.maxHp;
+        player.maxEnergy += 15;
+        player.upgrades.push(lvl.upgrade);
+        player.allyCharges++;
+        showToast(`Upgrade obtido: ${lvl.upgrade}`);
+      }
+    }
+
+    function damagePlayer(dmg, sourceX) {
+      if (player.inv > 0 || player.rageTime > 0) return;
+      player.hp -= dmg;
+      player.inv = 0.75;
+      player.vx = sourceX < player.x ? 5 : -5;
+      addParticle(player.x + player.w / 2, player.y + 40, "#ff4d5d", 16, 6);
+      floatText(`-${dmg}`, player.x, player.y - 16, "#ff6b7a");
+      if (game.audio) game.audio.beep(90, 0.12, "sawtooth", 1.1);
+      if (player.hp <= 0) die();
+    }
+
+    function die() {
+      if (game.finalTriggered && !game.rageUnlocked) return unlockRageScene();
+      player.lives--;
+      if (player.lives < 0) player.lives = 0;
+      game.state = "gameOver";
+      showOverlay("gameOver");
+    }
+
+    function respawn() {
+      showOverlay(null);
+      game.state = "play";
+      if (player.lives <= 0) player.lives = 2;
+      loadLevel(game.level, true);
+    }
+
+    function unlockRageScene() {
+      game.state = "story";
+      game.rageUnlocked = true;
+      player.hp = player.maxHp * 2;
+      player.maxHp *= 2;
+      player.energy = player.maxEnergy;
+      player.rage = 100;
+      player.lives = 1;
+      showStory(4, () => {
+        showOverlay(null);
+        game.state = "play";
+        addParticle(player.x + 20, player.y + 30, "#fff06a", 80, 14);
+        showToast("Aperte L para ativar a Fúria do Pai");
+      });
+    }
+
+    let storyCallback = null;
+    function showStory(index, cb) {
+      const s = scenes[index];
+      document.getElementById("storyLabel").textContent = s.label;
+      document.getElementById("storyTitle").textContent = s.title;
+      document.getElementById("storyText").textContent = s.text;
+      storyCallback = cb;
+      showOverlay("story");
+    }
+
+    function progressStory() {
+      showOverlay(null);
+      if (storyCallback) { const cb = storyCallback; storyCallback = null; cb(); return; }
+      game.state = "play";
+    }
+
+    function endVictory() {
+      game.state = "victory";
+      showOverlay("victory");
+      if (game.audio) game.audio.beep(880, 0.8, "triangle", 1.4);
+    }
+
+    function update(dt) {
+      if (game.state !== "play" || game.paused) return;
+      game.time += dt;
+      const lvl = levels[game.level];
+
+      for (const [x, type, count] of lvl.waves) {
+        const key = `${game.level}-${x}-${type}`;
+        if (!game.spawned.has(key) && player.x > x - 360) {
+          game.spawned.add(key);
+          for (let i = 0; i < count; i++) addEnemy(type, x + i * 75 + rand(-25, 25));
+          showToast(`${enemyData[type].name}${count > 1 ? "s" : ""} na área!`);
+        }
+      }
+
+      if (player.x > lvl.allyAt && !game.spawned.has(`ally-${game.level}`)) {
+        game.spawned.add(`ally-${game.level}`);
+        player.allyCharges++;
+        showToast("Sinal rebelde adquirido: aperte I para chamar aliado");
+      }
+
+      if (player.x > lvl.checkpoint && game.checkpoint < lvl.checkpoint) {
+        game.checkpoint = lvl.checkpoint;
+        showToast("Checkpoint sincronizado pela Dra. Íris");
+      }
+
+      const accel = 0.85 + player.suit * 0.07 + (player.rageTime > 0 ? 0.7 : 0);
+      if (keys.has("KeyA") || keys.has("ArrowLeft")) { player.vx -= accel; player.dir = -1; }
+      if (keys.has("KeyD") || keys.has("ArrowRight")) { player.vx += accel; player.dir = 1; }
+      if ((keys.has("KeyW") || keys.has("ArrowUp") || keys.has("Space")) && player.onGround) { player.vy = -15 - player.suit * 0.35; player.onGround = false; }
+      player.vx *= 0.82;
+      player.vx = clamp(player.vx, -6.2 - player.suit * 0.35, 6.2 + player.suit * 0.35);
+      player.vy += 0.82;
+      player.x += player.vx;
+      player.y += player.vy;
+      if (player.y + player.h >= GROUND) { player.y = GROUND - player.h; player.vy = 0; player.onGround = true; }
+      player.x = clamp(player.x, 30, lvl.length - 100);
+      player.inv = Math.max(0, player.inv - dt);
+      player.attack = Math.max(0, player.attack - dt);
+      player.specialCd = Math.max(0, player.specialCd - dt);
+      player.rageTime = Math.max(0, player.rageTime - dt);
+
+      if (player.attack > 0) {
+        const dmg = player.attackType === "punch" ? 15 + player.suit * 4 : 22 + player.suit * 3;
+        const box = { x: player.x + (player.dir > 0 ? player.w - 6 : -58), y: player.y + 10, w: 64, h: 50 };
+        game.enemies.forEach(e => {
+          if (!e.dead && !e.justHit && hit(box, e)) {
+            e.justHit = 0.22;
+            damageEnemy(e, dmg, player.dir);
+          }
+        });
+      }
+
+      game.enemies.forEach(e => updateEnemy(e, dt));
+      game.allies.forEach(a => updateAlly(a, dt));
+      game.pickups.forEach(p => updatePickup(p, dt));
+      game.particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= dt; });
+      game.floating.forEach(f => { f.y -= 34 * dt; f.life -= dt; });
+
+      game.enemies = game.enemies.filter(e => !e.dead || e.hp > -60);
+      game.allies = game.allies.filter(a => a.life > 0 && a.hp > 0);
+      game.pickups = game.pickups.filter(p => !p.dead);
+      game.particles = game.particles.filter(p => p.life > 0);
+      game.floating = game.floating.filter(f => f.life > 0);
+
+      game.camera = clamp(player.x - 430, 0, Math.max(0, lvl.length - W));
+
+      if (game.level < levels.length - 1 && player.x > lvl.length - 150 && game.enemies.filter(e => !e.dead).length === 0) {
+        const next = game.level + 1;
+        showStory(next, () => { loadLevel(next); game.state = "play"; showOverlay(null); });
+        game.state = "story";
+      }
+    }
+
+    function updateEnemy(e, dt) {
+      if (e.dead) { e.hp -= 1; e.y += 1.5; return; }
+      const d = enemyData[e.type];
+      e.justHit = Math.max(0, (e.justHit || 0) - dt);
+      e.cd = Math.max(0, e.cd - dt);
+      e.stun = Math.max(0, e.stun - dt);
+      if (e.stun > 0) return;
+
+      const target = game.allies.length && Math.random() < 0.35 ? game.allies[0] : player;
+      const dx = (target.x + target.w / 2) - (e.x + e.w / 2);
+      const dist = Math.abs(dx);
+      const sp = d.speed * (e.type === "boss" && e.hp < e.maxHp * 0.45 ? 1.6 : 1);
+      if (dist > 58) e.x += Math.sign(dx) * sp;
+      if (!d.fly) e.y = GROUND - e.h; else e.y += Math.sin(game.time * 4 + e.x) * 0.45;
+
+      if (dist < 70 && Math.abs((target.y + target.h / 2) - (e.y + e.h / 2)) < 75 && e.cd <= 0) {
+        e.cd = d.final ? 0.58 : d.boss ? 0.85 : 1.1;
+        if (target === player) damagePlayer(d.dmg, e.x);
+        else target.hp -= d.dmg;
+        addParticle(e.x + e.w / 2, e.y + e.h / 2, d.color, 8, 3);
+      }
+
+      if (d.final && !game.finalTriggered && e.hp < e.maxHp * 0.55) {
+        game.finalTriggered = true;
+        game.state = "story";
+        showStory(3, () => {
+          showOverlay(null);
+          game.state = "play";
+          player.hp = 1;
+          player.inv = 0;
+          damagePlayer(999, e.x);
+        });
+      }
+    }
+
+    function updateAlly(a, dt) {
+      a.life -= dt;
+      a.cd = Math.max(0, a.cd - dt);
+      let target = null;
+      let best = Infinity;
+      game.enemies.forEach(e => { if (!e.dead) { const dd = Math.abs(e.x - a.x); if (dd < best) { best = dd; target = e; } } });
+      if (!target) return;
+      a.dir = target.x > a.x ? 1 : -1;
+      if (best > 54) a.x += a.dir * 2.4;
+      if (best < 68 && a.cd <= 0) {
+        a.cd = 0.55;
+        damageEnemy(target, 13 + player.suit * 2, a.dir);
+      }
+    }
+
+    function updatePickup(p, dt) {
+      p.vy += 0.3; p.y += p.vy;
+      if (p.y > GROUND - 22) { p.y = GROUND - 22; p.vy *= -0.35; }
+      if (hit(player, p)) {
+        p.dead = true;
+        if (p.type === "core") { player.allyCharges++; player.energy = player.maxEnergy; floatText("NÚCLEO + aliado", p.x, p.y, "#7cff8a"); }
+        else { player.energy = clamp(player.energy + 18, 0, player.maxEnergy); player.hp = clamp(player.hp + 7, 0, player.maxHp); floatText("energia", p.x, p.y, "#5ee7ff"); }
+        if (game.audio) game.audio.beep(520, 0.08, "triangle", 0.7);
+      }
+    }
+
+    function draw() {
+      const lvl = levels[game.level] || levels[0];
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, lvl.bg[0]); grad.addColorStop(1, lvl.bg[1]);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      drawBackground(lvl);
+      ctx.save(); ctx.translate(-game.camera, 0);
+      drawWorld(lvl);
+      game.pickups.forEach(drawPickup);
+      game.allies.forEach(drawAlly);
+      game.enemies.forEach(drawEnemy);
+      drawPlayer();
+      game.particles.forEach(drawParticle);
+      game.floating.forEach(drawFloating);
+      ctx.restore();
+      drawHUD(lvl);
+      if (game.paused) drawCenterText("PAUSADO", "Pressione P para voltar");
+    }
+
+    function drawBackground(lvl) {
+      ctx.save();
+      const cam = game.camera;
+      for (let i = 0; i < 18; i++) {
+        const x = ((i * 170 - cam * 0.28) % (W + 220)) - 120;
+        const h = 130 + (i % 5) * 44;
+        ctx.fillStyle = i % 2 ? "rgba(8,14,31,0.72)" : "rgba(16,25,52,0.72)";
+        ctx.fillRect(x, GROUND - h - 50, 92, h);
+        ctx.fillStyle = "rgba(94,231,255,0.2)";
+        for (let y = GROUND - h - 35; y < GROUND - 70; y += 28) ctx.fillRect(x + 14, y, 12, 8);
+      }
+      ctx.restore();
+    }
+
+    function drawWorld(lvl) {
+      ctx.fillStyle = "#111827"; ctx.fillRect(0, GROUND, lvl.length, H - GROUND);
+      ctx.fillStyle = "#253044";
+      for (let x = 0; x < lvl.length; x += 64) ctx.fillRect(x, GROUND, 54, 10);
+      ctx.strokeStyle = "rgba(94,231,255,0.18)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, GROUND + 18); ctx.lineTo(lvl.length, GROUND + 18); ctx.stroke();
+      ctx.fillStyle = "rgba(255,209,102,0.32)"; ctx.fillRect(lvl.checkpoint, GROUND - 90, 8, 90);
+      ctx.fillStyle = "#ffd166"; ctx.fillRect(lvl.checkpoint - 12, GROUND - 92, 32, 14);
+      ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fillRect(lvl.length - 90, GROUND - 150, 26, 150);
+      ctx.fillStyle = "#5ee7ff"; ctx.fillRect(lvl.length - 106, GROUND - 152, 58, 18);
+    }
+
+    function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+    function drawPlayer() {
+      const flicker = player.inv > 0 && Math.floor(game.time * 18) % 2 === 0;
+      if (flicker) return;
+      const c = player.rageTime > 0 ? "#fff06a" : "#5ee7ff";
+      rect(player.x + 8, player.y + 12, 26, 24, "#f2c09a");
+      rect(player.x + 12, player.y, 18, 16, "#2b1c1c");
+      rect(player.x + 5, player.y + 35, 32, 34, "#14243d");
+      rect(player.x + 8, player.y + 39, 26, 10, c);
+      rect(player.x + 0, player.y + 38, 8, 24, c);
+      rect(player.x + 35, player.y + 38, 8, 24, c);
+      rect(player.x + 8, player.y + 68, 10, 10, "#26364e");
+      rect(player.x + 25, player.y + 68, 10, 10, "#26364e");
+      if (player.attack > 0) rect(player.x + (player.dir > 0 ? 42 : -30), player.y + 32, 36, 12, player.attackType === "punch" ? "#ffd166" : "#ff5ec4");
+      if (player.rageTime > 0) { ctx.strokeStyle = "rgba(255,240,106,0.72)"; ctx.lineWidth = 4; ctx.strokeRect(player.x - 10, player.y - 10, player.w + 20, player.h + 20); }
+    }
+
+    function drawEnemy(e) {
+      const d = enemyData[e.type];
+      if (e.dead) ctx.globalAlpha = 0.45;
+      rect(e.x, e.y, e.w, e.h, d.color);
+      rect(e.x + 8, e.y + 8, e.w - 16, 14, "#1b1020");
+      rect(e.x + 8, e.y + 26, e.w - 16, e.h - 34, e.type === "boss" ? "#331600" : "rgba(0,0,0,0.28)");
+      if (d.fly) { rect(e.x - 12, e.y + 8, 12, 8, "#d9fbff"); rect(e.x + e.w, e.y + 8, 12, 8, "#d9fbff"); }
+      if (d.boss) {
+        ctx.fillStyle = "#000"; ctx.fillRect(e.x - 8, e.y - 16, e.w + 16, 7);
+        ctx.fillStyle = d.final && game.rageUnlocked ? "#fff06a" : "#ff4d5d"; ctx.fillRect(e.x - 8, e.y - 16, (e.w + 16) * clamp(e.hp / e.maxHp, 0, 1), 7);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawAlly(a) {
+      rect(a.x + 8, a.y + 10, 22, 20, "#caa6ff");
+      rect(a.x + 5, a.y + 32, 30, 31, "#7cff8a");
+      rect(a.x + (a.dir > 0 ? 34 : -12), a.y + 34, 16, 9, "#7cff8a");
+      ctx.fillStyle = "#fff"; ctx.font = "12px monospace"; ctx.fillText(a.name, a.x - 3, a.y - 8);
+    }
+
+    function drawPickup(p) {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(game.time * 4);
+      rect(-9, -9, 18, 18, p.type === "core" ? "#7cff8a" : "#5ee7ff");
+      rect(-4, -4, 8, 8, "#ffffff");
+      ctx.restore();
+    }
+
+    function drawParticle(p) { ctx.globalAlpha = clamp(p.life * 2, 0, 1); rect(p.x, p.y, p.size, p.size, p.color); ctx.globalAlpha = 1; }
+    function drawFloating(f) { ctx.globalAlpha = clamp(f.life, 0, 1); ctx.fillStyle = f.color; ctx.font = "bold 18px monospace"; ctx.fillText(f.text, f.x, f.y); ctx.globalAlpha = 1; }
+
+    function drawBar(x, y, w, h, pct, fill, back = "rgba(255,255,255,0.14)") {
+      ctx.fillStyle = back; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = fill; ctx.fillRect(x, y, w * clamp(pct, 0, 1), h);
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.strokeRect(x, y, w, h);
+    }
+
+    function drawHUD(lvl) {
+      ctx.fillStyle = "rgba(3,8,18,0.62)"; ctx.fillRect(18, 16, 560, 112);
+      ctx.fillStyle = "#eaf6ff"; ctx.font = "bold 20px monospace"; ctx.fillText(`${lvl.name}  |  Traje Nível ${player.suit}`, 34, 43);
+      drawBar(34, 56, 250, 18, player.hp / player.maxHp, player.rageTime > 0 ? "#fff06a" : "#ff4d5d");
+      drawBar(34, 82, 250, 14, player.energy / player.maxEnergy, "#5ee7ff");
+      drawBar(34, 104, 250, 10, game.rageUnlocked ? player.rage / 100 : 0, "#ffd166");
+      ctx.fillStyle = "#bfd0e8"; ctx.font = "14px monospace"; ctx.fillText(`Vidas: ${player.lives}  Aliados[I]: ${player.allyCharges}  Score: ${game.score}`, 310, 78);
+      ctx.fillText(`Upgrades: ${player.upgrades.join(" + ")}`, 310, 103);
+      ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(718, 30, 530, 12);
+      ctx.fillStyle = "#ffd166"; ctx.fillRect(718, 30, 530 * (player.x / lvl.length), 12);
+      ctx.fillStyle = "#eaf6ff"; ctx.font = "13px monospace"; ctx.fillText("Progresso até a gema", 718, 24);
+    }
+
+    function drawCenterText(title, sub) {
+      ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = "bold 64px monospace"; ctx.fillText(title, W / 2, H / 2 - 20);
+      ctx.font = "22px monospace"; ctx.fillText(sub, W / 2, H / 2 + 28); ctx.textAlign = "left";
+    }
+
+    let last = 0;
+    function loop(t) {
+      const dt = Math.min(0.033, (t - last) / 1000 || 0.016); last = t;
+      update(dt); draw(); requestAnimationFrame(loop);
+    }
+
+    document.addEventListener("keydown", e => {
+      keys.add(e.code);
+      if (e.code === "KeyJ") attack("punch");
+      if (e.code === "KeyK") attack("kick");
+      if (e.code === "KeyL") special();
+      if (e.code === "KeyI") summonAlly();
+      if (e.code === "KeyP" && game.state === "play") game.paused = !game.paused;
+      if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+    });
+    document.addEventListener("keyup", e => keys.delete(e.code));
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      initAudio(); resetCampaign(); game.state = "story"; showStory(0, () => showStory(1, () => { showOverlay(null); game.state = "play"; }));
+    });
+    document.getElementById("howBtn").addEventListener("click", () => showToast("A/D mover, W pular, J soco, K chute, L especial/fúria, I aliado, P pausa"));
+    document.getElementById("storyNext").addEventListener("click", progressStory);
+    document.getElementById("respawnBtn").addEventListener("click", respawn);
+    document.getElementById("menuBtn").addEventListener("click", () => { game.state = "menu"; showOverlay("menu"); });
+    document.getElementById("restartBtn").addEventListener("click", () => { resetCampaign(); game.state = "story"; showStory(0, () => showStory(1, () => { showOverlay(null); game.state = "play"; })); });
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
